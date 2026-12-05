@@ -36,6 +36,7 @@ class HomeFragment : Fragment() {
         configurarSalidaAlEscritorio()
         configurarListaCitas()
         configurarBotonNuevaCita()
+        citaViewModel.cargarCitas()
     }
 
     private fun configurarBotonNuevaCita() {

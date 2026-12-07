@@ -1,3 +1,4 @@
+// ViewModel que gestiona la lista de razas y la consulta de imágenes mediante RazaRepository.
 package com.example.dogapp.viewmodel
 
 import androidx.lifecycle.LiveData

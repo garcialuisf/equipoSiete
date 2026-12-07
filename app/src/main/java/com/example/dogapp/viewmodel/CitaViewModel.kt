@@ -32,7 +32,9 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     private val _estadoEdicion = MutableLiveData(EstadoEdicion.INICIAL)
     val estadoEdicion: LiveData<EstadoEdicion> get() = _estadoEdicion
     private var citaIdEdicion: Int? = null
-    val listaCitas: LiveData<List<Cita>>
+
+    private val _listaCitas = MutableLiveData<List<Cita>>()
+    val listaCitas: LiveData<List<Cita>> get() = _listaCitas
 
     private var cargaCita: Job? = null
     private val _citaSeleccionada = MutableLiveData<Cita?>()
@@ -41,12 +43,19 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val citaDao = AppDatabase.getInstance(application).citaDao()
         repository = CitaRepository(citaDao)
-        listaCitas = repository.listaCitas
+        cargarCitas()
+    }
+
+    fun cargarCitas() {
+        viewModelScope.launch {
+            _listaCitas.value = repository.obtenerCitas()
+        }
     }
 
     fun guardarCita(cita: Cita) {
         viewModelScope.launch {
             repository.guardarCita(cita)
+            cargarCitas()
         }
     }
 
@@ -59,6 +68,7 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val imagenUrl = razaRepository.obtenerImagenPorRaza(cita.raza)
                 repository.guardarCita(cita.copy(imagenUrl = imagenUrl))
+                cargarCitas()
                 _estadoCreacion.value = EstadoCreacion.GUARDADA
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
@@ -77,12 +87,14 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     fun actualizarCita(cita: Cita) {
         viewModelScope.launch {
             repository.actualizarCita(cita)
+            cargarCitas()
         }
     }
 
     fun eliminarCita(cita: Cita) {
         viewModelScope.launch {
             repository.eliminarCita(cita)
+            cargarCitas()
         }
     }
 
@@ -96,7 +108,12 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
             _estadoEliminacion.value = try {
                 val filasEliminadas = repository.eliminarCita(cita)
                 _citaSeleccionada.value = null
-                if (filasEliminadas == 1) EstadoEliminacion.ELIMINADA else EstadoEliminacion.NO_DISPONIBLE
+                if (filasEliminadas == 1) {
+                    cargarCitas()
+                    EstadoEliminacion.ELIMINADA
+                } else {
+                    EstadoEliminacion.NO_DISPONIBLE
+                }
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: Exception) {
@@ -171,6 +188,7 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
                     imagenUrl = imagen,
                 )
                 _estadoEdicion.value = if (repository.actualizarCita(actualizada) == 1) {
+                    cargarCitas()
                     EstadoEdicion.GUARDADA
                 } else {
                     EstadoEdicion.NO_DISPONIBLE

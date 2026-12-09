@@ -40,19 +40,19 @@ class EditarCitaFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         formularioCargado = savedInstanceState?.getBoolean(FORMULARIO_CARGADO) ?: false
-        val citaId = requireArguments().getInt(CITA_ID)
+        val citaId = requireArguments().getString(CITA_ID).orEmpty()
         configurarFormulario(citaId)
         observarDatos()
         citaViewModel.cargarCitaParaEditar(citaId)
     }
 
-    private fun configurarFormulario(citaId: Int) {
+    private fun configurarFormulario(citaId: String) {
         binding.toolbar.volver.setOnClickListener {
             val navController = findNavController()
             if (!navController.popBackStack(R.id.detalleCitaFragment, false)) {
                 navController.navigate(
                     R.id.action_editarCitaFragment_to_detalleCitaFragment,
-                    Bundle().apply { putInt(CITA_ID, citaId) },
+                    Bundle().apply { putString(CITA_ID, citaId) },
                 )
             }
         }

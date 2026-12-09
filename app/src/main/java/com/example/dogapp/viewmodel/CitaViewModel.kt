@@ -4,19 +4,14 @@ package com.example.dogapp.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
-import com.example.dogapp.repository.RazaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CitaViewModel @Inject constructor(
     private val repository: CitaRepository,
-    private val razaRepository: RazaRepository,
 ) : ViewModel() {
 
     enum class EstadoCreacion { INICIAL, GUARDANDO, GUARDADA, ERROR }
@@ -25,82 +20,28 @@ class CitaViewModel @Inject constructor(
 
     enum class EstadoEliminacion { INICIAL, EN_CURSO, ELIMINADA, NO_DISPONIBLE, ERROR }
 
-    private val _estadoEliminacion = MutableLiveData(EstadoEliminacion.INICIAL)
-    val estadoEliminacion: LiveData<EstadoEliminacion> get() = _estadoEliminacion
-
-    private val _estadoCreacion = MutableLiveData(EstadoCreacion.INICIAL)
-    val estadoCreacion: LiveData<EstadoCreacion> get() = _estadoCreacion
-    private val _estadoEdicion = MutableLiveData(EstadoEdicion.INICIAL)
-    val estadoEdicion: LiveData<EstadoEdicion> get() = _estadoEdicion
-    private var citaIdEdicion: String? = null
-
     private val _listaCitas = MutableLiveData<List<Cita>>()
     val listaCitas: LiveData<List<Cita>> get() = _listaCitas
 
-    private var solicitudCarga = 0
     private val _citaSeleccionada = MutableLiveData<Cita?>()
     val citaSeleccionada: LiveData<Cita?> get() = _citaSeleccionada
 
-    init {
-        cargarCitas()
-    }
+    private val _estadoCreacion = MutableLiveData(EstadoCreacion.INICIAL)
+    val estadoCreacion: LiveData<EstadoCreacion> get() = _estadoCreacion
+
+    private val _estadoEdicion = MutableLiveData(EstadoEdicion.INICIAL)
+    val estadoEdicion: LiveData<EstadoEdicion> get() = _estadoEdicion
+
+    private val _estadoEliminacion = MutableLiveData(EstadoEliminacion.INICIAL)
+    val estadoEliminacion: LiveData<EstadoEliminacion> get() = _estadoEliminacion
+
+    private var citaIdEdicion: String? = null
+    private var solicitudCarga = 0
 
     fun cargarCitas() {
         repository.obtenerCitas { citas ->
             _listaCitas.value = citas
         }
-    }
-
-    fun guardarNuevaCita(cita: Cita) {
-        val estado = _estadoCreacion.value
-        if (estado != EstadoCreacion.INICIAL && estado != EstadoCreacion.ERROR) return
-
-        _estadoCreacion.value = EstadoCreacion.GUARDANDO
-        viewModelScope.launch {
-            val imagenUrl = try {
-                razaRepository.obtenerImagenPorRaza(cita.raza)
-            } catch (cancelacion: CancellationException) {
-                throw cancelacion
-            } catch (_: Exception) {
-                _estadoCreacion.value = EstadoCreacion.ERROR
-                return@launch
-            }
-            repository.guardarCita(cita.copy(imagenUrl = imagenUrl)) { exito ->
-                if (exito) {
-                    cargarCitas()
-                    _estadoCreacion.value = EstadoCreacion.GUARDADA
-                } else {
-                    _estadoCreacion.value = EstadoCreacion.ERROR
-                }
-            }
-        }
-    }
-
-    fun consumirErrorCreacion() {
-        if (_estadoCreacion.value == EstadoCreacion.ERROR) {
-            _estadoCreacion.value = EstadoCreacion.INICIAL
-        }
-    }
-
-    fun eliminarCitaSeleccionada(id: String) {
-        if (_estadoEliminacion.value != EstadoEliminacion.INICIAL) return
-        val cita = _citaSeleccionada.value?.takeIf { it.id == id } ?: return
-
-        solicitudCarga++
-        _estadoEliminacion.value = EstadoEliminacion.EN_CURSO
-        repository.eliminarCita(cita.id) { exito ->
-            if (exito) {
-                _citaSeleccionada.value = null
-                cargarCitas()
-                _estadoEliminacion.value = EstadoEliminacion.ELIMINADA
-            } else {
-                _estadoEliminacion.value = EstadoEliminacion.ERROR
-            }
-        }
-    }
-
-    fun consumirResultadoEliminacion() {
-        _estadoEliminacion.value = EstadoEliminacion.INICIAL
     }
 
     fun cargarCita(id: String) {
@@ -114,6 +55,69 @@ class CitaViewModel @Inject constructor(
                 _citaSeleccionada.value = cita
             }
         }
+    }
+
+    fun guardarCita(cita: Cita) {
+        val estado = _estadoCreacion.value
+        if (estado != EstadoCreacion.INICIAL && estado != EstadoCreacion.ERROR) return
+
+        _estadoCreacion.value = EstadoCreacion.GUARDANDO
+        repository.guardarCita(cita) { exito ->
+            if (exito) {
+                cargarCitas()
+                _estadoCreacion.value = EstadoCreacion.GUARDADA
+            } else {
+                _estadoCreacion.value = EstadoCreacion.ERROR
+            }
+        }
+    }
+
+    fun actualizarCita(cita: Cita) {
+        val estado = _estadoEdicion.value
+        if (estado != EstadoEdicion.INICIAL &&
+            estado != EstadoEdicion.LISTA &&
+            estado != EstadoEdicion.ERROR
+        ) return
+
+        _estadoEdicion.value = EstadoEdicion.GUARDANDO
+        repository.actualizarCita(cita) { exito ->
+            if (exito) {
+                _citaSeleccionada.value = cita
+                cargarCitas()
+                _estadoEdicion.value = EstadoEdicion.GUARDADA
+            } else {
+                _estadoEdicion.value = EstadoEdicion.ERROR
+            }
+        }
+    }
+
+    fun eliminarCita(id: String) {
+        if (_estadoEliminacion.value != EstadoEliminacion.INICIAL) return
+        if (id.isBlank()) return
+
+        solicitudCarga++
+        _estadoEliminacion.value = EstadoEliminacion.EN_CURSO
+        repository.eliminarCita(id) { exito ->
+            if (exito) {
+                if (_citaSeleccionada.value?.id == id) {
+                    _citaSeleccionada.value = null
+                }
+                cargarCitas()
+                _estadoEliminacion.value = EstadoEliminacion.ELIMINADA
+            } else {
+                _estadoEliminacion.value = EstadoEliminacion.ERROR
+            }
+        }
+    }
+
+    fun consumirErrorCreacion() {
+        if (_estadoCreacion.value == EstadoCreacion.ERROR) {
+            _estadoCreacion.value = EstadoCreacion.INICIAL
+        }
+    }
+
+    fun consumirResultadoEliminacion() {
+        _estadoEliminacion.value = EstadoEliminacion.INICIAL
     }
 
     fun cargarCitaParaEditar(id: String) {
@@ -131,44 +135,5 @@ class CitaViewModel @Inject constructor(
             raza.isNotBlank() &&
             propietario.isNotBlank() && propietario.length <= 30 &&
             telefono.isNotEmpty() && telefono.length <= 10 && telefono.all { it in '0'..'9' }
-    }
-
-    fun editarCita(nombre: String, raza: String, propietario: String, telefono: String) {
-        val original = _citaSeleccionada.value ?: return
-        val estado = _estadoEdicion.value
-        if (estado != EstadoEdicion.LISTA && estado != EstadoEdicion.ERROR) return
-        if (!puedeEditarCita(nombre, raza, propietario, telefono)) return
-
-        _estadoEdicion.value = EstadoEdicion.GUARDANDO
-        viewModelScope.launch {
-            val razaNueva = raza.trim()
-            val imagen = try {
-                if (razaNueva.equals(original.raza.trim(), ignoreCase = true)) {
-                    original.imagenUrl
-                } else {
-                    razaRepository.obtenerImagenPorRaza(razaNueva)
-                }
-            } catch (cancelacion: CancellationException) {
-                throw cancelacion
-            } catch (_: Exception) {
-                _estadoEdicion.value = EstadoEdicion.ERROR
-                return@launch
-            }
-            val actualizada = original.copy(
-                nombreMascota = nombre.trim(),
-                raza = razaNueva,
-                propietario = propietario.trim(),
-                telefono = telefono,
-                imagenUrl = imagen,
-            )
-            repository.actualizarCita(actualizada) { exito ->
-                if (exito) {
-                    cargarCitas()
-                    _estadoEdicion.value = EstadoEdicion.GUARDADA
-                } else {
-                    _estadoEdicion.value = EstadoEdicion.ERROR
-                }
-            }
-        }
     }
 }

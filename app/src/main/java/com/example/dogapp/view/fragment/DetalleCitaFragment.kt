@@ -60,7 +60,7 @@ class DetalleCitaFragment : Fragment() {
 
     private fun configurarEliminacion(citaId: String) {
         binding.fabEliminarCita.setOnClickListener {
-            citaViewModel.eliminarCitaSeleccionada(citaId)
+            citaViewModel.eliminarCita(citaId)
         }
         citaViewModel.estadoEliminacion.observe(viewLifecycleOwner) { estado ->
             val accionesHabilitadas = estado == EstadoEliminacion.INICIAL

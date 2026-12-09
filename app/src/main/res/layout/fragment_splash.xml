@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
             android:layout_marginTop="8dp"
-            android:fontFamily="@font/dogapp_font"
+            android:fontFamily="@font/lilita_one"
             android:gravity="center"
             android:text="@string/home_brand"
             android:textColor="@color/blanco"

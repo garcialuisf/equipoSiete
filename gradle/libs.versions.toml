@@ -31,6 +31,7 @@ retrofit = "3.0.0"
 glide = "4.16.0"
 
 mockito = "5.24.0"
+mockitoKotlin = "6.4.0"
 
 
 [libraries]
@@ -63,6 +64,7 @@ glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "gl
 
 androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "archTesting" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
+mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
 
 # Lifecycle Runtime
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntime" }

@@ -6,9 +6,12 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dogapp.repository.RazaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-class RazaViewModel : ViewModel() {
+@HiltViewModel
+class RazaViewModel @Inject constructor() : ViewModel() {
     private val repository = RazaRepository()
     private val _razas = MutableLiveData<List<String>>()
     val razas: LiveData<List<String>> get() = _razas

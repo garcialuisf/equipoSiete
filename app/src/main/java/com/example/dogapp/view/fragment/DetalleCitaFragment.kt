@@ -15,7 +15,9 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentDetalleCitaBinding
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class DetalleCitaFragment : Fragment() {
 
     private val citaViewModel: CitaViewModel by viewModels()

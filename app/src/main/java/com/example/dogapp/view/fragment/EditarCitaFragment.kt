@@ -17,7 +17,9 @@ import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEdicion
 import com.example.dogapp.viewmodel.RazaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class EditarCitaFragment : Fragment() {
 
     private var _binding: FragmentEditarCitaBinding? = null

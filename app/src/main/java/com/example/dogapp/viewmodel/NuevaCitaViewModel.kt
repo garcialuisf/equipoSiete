@@ -3,8 +3,11 @@ package com.example.dogapp.viewmodel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.dogapp.model.Cita
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class NuevaCitaViewModel : ViewModel() {
+@HiltViewModel
+class NuevaCitaViewModel @Inject constructor() : ViewModel() {
     val nombre = MutableLiveData("")
     val raza = MutableLiveData("")
     val propietario = MutableLiveData("")

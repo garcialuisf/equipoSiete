@@ -18,7 +18,9 @@ import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoCreacion
 import com.example.dogapp.viewmodel.NuevaCitaViewModel
 import com.example.dogapp.viewmodel.RazaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class NuevaCitaFragment : Fragment() {
 
     private var _binding: FragmentNuevaCitaBinding? = null

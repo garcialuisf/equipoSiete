@@ -10,11 +10,16 @@ import com.example.dogapp.data.AppDatabase
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.repository.RazaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class CitaViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class CitaViewModel @Inject constructor(
+    application: Application
+) : AndroidViewModel(application) {
 
     enum class EstadoCreacion { INICIAL, GUARDANDO, GUARDADA, ERROR }
 

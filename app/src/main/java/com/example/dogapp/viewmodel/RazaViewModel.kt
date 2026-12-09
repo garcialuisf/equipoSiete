@@ -11,8 +11,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class RazaViewModel @Inject constructor() : ViewModel() {
-    private val repository = RazaRepository()
+class RazaViewModel @Inject constructor(
+    private val repository: RazaRepository
+) : ViewModel() {
     private val _razas = MutableLiveData<List<String>>()
     val razas: LiveData<List<String>> get() = _razas
 

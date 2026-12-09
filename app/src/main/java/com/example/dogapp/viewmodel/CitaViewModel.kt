@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CitaViewModel @Inject constructor(
-    application: Application
+    application: Application,
+    private val razaRepository: RazaRepository
 ) : AndroidViewModel(application) {
 
     enum class EstadoCreacion { INICIAL, GUARDANDO, GUARDADA, ERROR }
@@ -31,7 +32,6 @@ class CitaViewModel @Inject constructor(
     val estadoEliminacion: LiveData<EstadoEliminacion> get() = _estadoEliminacion
 
     private val repository: CitaRepository
-    private val razaRepository by lazy { RazaRepository() }
     private val _estadoCreacion = MutableLiveData(EstadoCreacion.INICIAL)
     val estadoCreacion: LiveData<EstadoCreacion> get() = _estadoCreacion
     private val _estadoEdicion = MutableLiveData(EstadoEdicion.INICIAL)

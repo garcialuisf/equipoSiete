@@ -2,12 +2,14 @@ package com.example.dogapp.repository
 
 import com.example.dogapp.model.BreedImageResponse
 import com.example.dogapp.webservice.ApiService
-import com.example.dogapp.webservice.ApiUtils
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class RazaRepository(private val apiService: ApiService = ApiUtils.apiService) {
+class RazaRepository @Inject constructor(
+    private val apiService: ApiService
+) {
 
     suspend fun obtenerRazas(): List<String> = withContext(Dispatchers.IO) {
         consultar {

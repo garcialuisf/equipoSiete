@@ -13,4 +13,11 @@ class AuthRepository @Inject constructor(
                 onResult(tarea.isSuccessful && tarea.result?.user != null)
             }
     }
+
+    fun registrarUsuario(correo: String, contrasena: String, onResult: (Boolean) -> Unit) {
+        firebaseAuth.createUserWithEmailAndPassword(correo, contrasena)
+            .addOnCompleteListener { tarea ->
+                onResult(tarea.isSuccessful && tarea.result?.user != null)
+            }
+    }
 }

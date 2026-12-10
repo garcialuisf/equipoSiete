@@ -13,15 +13,19 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:contentDescription="@string/login_dog_head_description"
-            android:scaleType="fitEnd"
+            android:scaleType="fitCenter"
+            android:scaleX="1.45"
+            android:scaleY="1.45"
             android:src="@drawable/dog_head"
-            android:translationX="80dp"
-            app:layout_constraintDimensionRatio="H,2000:1607"
+            android:transformPivotX="0dp"
+            android:transformPivotY="0dp"
+            app:layout_constraintDimensionRatio="H,7:5"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintWidth_percent="1.0"
-            app:layout_constraintWidth_max="600dp" />
+            app:layout_constraintWidth_percent="0.64"
+            app:layout_constraintWidth_max="360dp" />
 
         <TextView
             android:id="@+id/tvDogAppTitle"

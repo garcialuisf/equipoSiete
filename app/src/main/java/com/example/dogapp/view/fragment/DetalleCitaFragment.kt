@@ -15,7 +15,9 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentDetalleCitaBinding
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class DetalleCitaFragment : Fragment() {
 
     private val citaViewModel: CitaViewModel by viewModels()
@@ -36,8 +38,8 @@ class DetalleCitaFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.toolbar.volver.setOnClickListener { volverAHome() }
 
-        val citaId = arguments?.getInt("citaId") ?: 0
-        if (citaId <= 0) {
+        val citaId = arguments?.getString("citaId").orEmpty()
+        if (citaId.isBlank()) {
             binding.toolbar.titulo = getString(R.string.detalle_cita_no_disponible)
             return
         }
@@ -56,9 +58,9 @@ class DetalleCitaFragment : Fragment() {
         }
     }
 
-    private fun configurarEliminacion(citaId: Int) {
+    private fun configurarEliminacion(citaId: String) {
         binding.fabEliminarCita.setOnClickListener {
-            citaViewModel.eliminarCitaSeleccionada(citaId)
+            citaViewModel.eliminarCita(citaId)
         }
         citaViewModel.estadoEliminacion.observe(viewLifecycleOwner) { estado ->
             val accionesHabilitadas = estado == EstadoEliminacion.INICIAL
@@ -78,13 +80,13 @@ class DetalleCitaFragment : Fragment() {
         }
     }
 
-    private fun abrirEditarCita(citaId: Int) {
+    private fun abrirEditarCita(citaId: String) {
         if (citaViewModel.estadoEliminacion.value != EstadoEliminacion.INICIAL) return
         val cita = citaViewModel.citaSeleccionada.value?.takeIf { it.id == citaId } ?: return
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.detalleCitaFragment) return
 
-        val argumentos = Bundle().apply { putInt("citaId", cita.id) }
+        val argumentos = Bundle().apply { putString("citaId", cita.id) }
         navController.navigate(R.id.action_detalleCitaFragment_to_editarCitaFragment, argumentos)
     }
 

@@ -68,7 +68,7 @@
                 android:id="@+id/tvTurno"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@{@string/cita_turno(cita.id)}"
+                android:text="@{@string/cita_turno(cita.turno)}"
                 android:textColor="@color/rosado"
                 android:textSize="12sp"
                 android:textStyle="bold"

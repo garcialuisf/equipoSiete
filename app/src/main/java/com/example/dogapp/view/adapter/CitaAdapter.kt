@@ -8,7 +8,7 @@ import com.example.dogapp.databinding.ItemCitaBinding
 import com.example.dogapp.model.Cita
 import com.example.dogapp.view.viewholder.CitaViewHolder
 
-class CitaAdapter(private val onCitaClick: (Int) -> Unit) :
+class CitaAdapter(private val onCitaClick: (String) -> Unit) :
     ListAdapter<Cita, CitaViewHolder>(CitaDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CitaViewHolder {

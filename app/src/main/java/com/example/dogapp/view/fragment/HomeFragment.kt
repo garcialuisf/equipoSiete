@@ -14,7 +14,9 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentHomeBinding
 import com.example.dogapp.view.adapter.CitaAdapter
 import com.example.dogapp.viewmodel.CitaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class HomeFragment : Fragment() {
 
     private val citaViewModel: CitaViewModel by viewModels()
@@ -57,10 +59,10 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun abrirDetalleCita(citaId: Int) {
+    private fun abrirDetalleCita(citaId: String) {
         val navController = findNavController()
         if (navController.currentDestination?.id == R.id.homeFragment) {
-            val argumentos = Bundle().apply { putInt("citaId", citaId) }
+            val argumentos = Bundle().apply { putString("citaId", citaId) }
             navController.navigate(R.id.action_homeFragment_to_detalleCitaFragment, argumentos)
         }
     }

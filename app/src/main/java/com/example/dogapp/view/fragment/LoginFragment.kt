@@ -46,16 +46,17 @@ class LoginFragment : Fragment() {
         val tipografiaDeshabilitada = btnLogin.typeface
         val tipografiaHabilitada = Typeface.create(tipografiaDeshabilitada, Typeface.BOLD)
 
-        fun actualizarBotonLogin() {
+        fun actualizarBotones() {
             val camposDiligenciados =
                 !etLoginEmail.text.isNullOrBlank() && !etLoginPassword.text.isNullOrBlank()
             btnLogin.isEnabled = camposDiligenciados
+            btnRegister.isEnabled = camposDiligenciados
             btnLogin.typeface = if (camposDiligenciados) tipografiaHabilitada else tipografiaDeshabilitada
         }
 
-        etLoginEmail.doAfterTextChanged { actualizarBotonLogin() }
-        etLoginPassword.doAfterTextChanged { actualizarBotonLogin() }
-        actualizarBotonLogin()
+        etLoginEmail.doAfterTextChanged { actualizarBotones() }
+        etLoginPassword.doAfterTextChanged { actualizarBotones() }
+        actualizarBotones()
     }
 
     private fun ocultarActionBar() {

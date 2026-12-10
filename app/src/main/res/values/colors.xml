@@ -8,4 +8,7 @@
     <color name="negro">#000000</color>
     <color name="editar_cita_gris">#757575</color>
     <color name="editar_cita_gris_claro">#E2DFE3</color>
+    <color name="login_button_coral">#FF695D</color>
+    <color name="login_button_coral_disabled">#F05861</color>
+    <color name="login_button_label_disabled">#692730</color>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.dogapp.view.fragment
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
@@ -33,6 +35,27 @@ class LoginFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         ocultarActionBar()
         setupBiometric()
+    }
+
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        observarCamposLogin()
+    }
+
+    private fun observarCamposLogin() = with(binding) {
+        val tipografiaDeshabilitada = btnLogin.typeface
+        val tipografiaHabilitada = Typeface.create(tipografiaDeshabilitada, Typeface.BOLD)
+
+        fun actualizarBotonLogin() {
+            val camposDiligenciados =
+                !etLoginEmail.text.isNullOrBlank() && !etLoginPassword.text.isNullOrBlank()
+            btnLogin.isEnabled = camposDiligenciados
+            btnLogin.typeface = if (camposDiligenciados) tipografiaHabilitada else tipografiaDeshabilitada
+        }
+
+        etLoginEmail.doAfterTextChanged { actualizarBotonLogin() }
+        etLoginPassword.doAfterTextChanged { actualizarBotonLogin() }
+        actualizarBotonLogin()
     }
 
     private fun ocultarActionBar() {

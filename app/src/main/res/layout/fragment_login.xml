@@ -125,7 +125,7 @@
                 android:insetBottom="0dp"
                 android:text="@string/title_login"
                 android:textAllCaps="false"
-                android:textColor="@color/login_button_label_disabled"
+                android:textColor="@color/login_button_text"
                 app:backgroundTint="@color/login_button_background"
                 app:cornerRadius="26dp"
                 app:layout_constraintEnd_toEndOf="parent"

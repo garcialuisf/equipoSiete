@@ -53,6 +53,34 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/dogHeadVisualBounds" />
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilLoginEmail"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="32dp"
+            android:hint="@string/login_email_hint"
+            android:textColorHint="@color/blanco"
+            app:boxStrokeColor="@color/login_email_outline"
+            app:hintTextColor="@color/blanco"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvDogAppTitle"
+            app:layout_constraintWidth_max="480dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etLoginEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints="emailAddress"
+                android:inputType="textEmailAddress"
+                android:maxLength="40"
+                android:maxLines="1"
+                android:textColor="@color/blanco" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/lottieFingerprint"
             android:layout_width="0dp"
@@ -62,7 +90,7 @@
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/ivDogHead"
+            app:layout_constraintTop_toBottomOf="@id/tilLoginEmail"
             app:layout_constraintVertical_bias="0.45"
             app:layout_constraintWidth_percent="0.40"
             app:layout_constraintWidth_max="180dp"

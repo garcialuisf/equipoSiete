@@ -2,6 +2,7 @@
     <string name="app_name">dogApp</string>
     <string name="title_login">Login</string>
     <string name="login_title">DogApp</string>
+    <string name="login_email_hint">Email</string>
     <string name="login_dog_head_description">Cabeza de perro</string>
     <string name="login_fingerprint_description">Autenticación por huella digital</string>
     <string name="biometric_title">Autenticación con Biometría</string>

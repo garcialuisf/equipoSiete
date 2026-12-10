@@ -1,0 +1,288 @@
+package com.example.dogapp.viewmodel
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.example.dogapp.model.Cita
+import com.example.dogapp.repository.CitaRepository
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoCreacion
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoEdicion
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.mockito.Mock
+import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+class CitaViewModelTest {
+
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    @Mock
+    lateinit var repository: CitaRepository
+
+    private lateinit var viewModel: CitaViewModel
+
+    @Before
+    fun setup() {
+        MockitoAnnotations.openMocks(this)
+        viewModel = CitaViewModel(repository)
+    }
+
+    @Test
+    fun cargarCitas_actualizaListaCitasConListaSimulada() {
+        // given
+        val citasEsperadas = listOf(
+            Cita(
+                id = "cita-1",
+                turno = 1,
+                nombreMascota = "Firulais",
+                raza = "Labrador",
+                propietario = "Ana Perez",
+                telefono = "3001234567",
+                sintoma = "No come",
+            ),
+            Cita(
+                id = "cita-2",
+                turno = 2,
+                nombreMascota = "Max",
+                raza = "Beagle",
+                propietario = "Luis Gomez",
+                telefono = "3019876543",
+                sintoma = "Solo duerme",
+            ),
+        )
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(citasEsperadas)
+            null
+        }.whenever(repository).obtenerCitas(any())
+
+        // when
+        viewModel.cargarCitas()
+
+        // then
+        assertEquals(citasEsperadas, viewModel.listaCitas.value)
+        verify(repository).obtenerCitas(any())
+    }
+
+    @Test
+    fun cargarCita_actualizaCitaSeleccionadaConCitaSimulada() {
+        // given
+        val citaEsperada = Cita(
+            id = "cita-1",
+            turno = 1,
+            nombreMascota = "Rocky",
+            raza = "Bulldog",
+            propietario = "Carlos Ruiz",
+            telefono = "3105551234",
+            sintoma = "Tiene pulgas",
+        )
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Cita?) -> Unit).invoke(citaEsperada)
+            null
+        }.whenever(repository).obtenerCitaPorId(eq("cita-1"), any())
+
+        // when
+        viewModel.cargarCita("cita-1")
+
+        // then
+        assertEquals(citaEsperada, viewModel.citaSeleccionada.value)
+        verify(repository).obtenerCitaPorId(eq("cita-1"), any())
+    }
+
+    @Test
+    fun guardarCita_guardaEnRepositorioYRecargaLista() {
+        // given
+        val nuevaCita = Cita(
+            nombreMascota = "Luna",
+            raza = "Poodle",
+            propietario = "Maria Diaz",
+            telefono = "3001112233",
+            sintoma = "No come",
+            imagenUrl = "https://example.com/luna.jpg",
+        )
+        val listaActualizada = listOf(nuevaCita.copy(id = "cita-1", turno = 1))
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Boolean) -> Unit).invoke(true)
+            null
+        }.whenever(repository).guardarCita(eq(nuevaCita), any())
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(listaActualizada)
+            null
+        }.whenever(repository).obtenerCitas(any())
+
+        // when
+        viewModel.guardarCita(nuevaCita)
+
+        // then
+        verify(repository).guardarCita(eq(nuevaCita), any())
+        verify(repository).obtenerCitas(any())
+        assertEquals(EstadoCreacion.GUARDADA, viewModel.estadoCreacion.value)
+        assertEquals(listaActualizada, viewModel.listaCitas.value)
+    }
+
+    @Test
+    fun guardarCita_errorYConsumirErrorCreacionReiniciaEstado() {
+        // given
+        val nuevaCita = Cita(nombreMascota = "Luna", raza = "Poodle")
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Boolean) -> Unit).invoke(false)
+            null
+        }.whenever(repository).guardarCita(eq(nuevaCita), any())
+
+        // when
+        viewModel.guardarCita(nuevaCita)
+
+        // then
+        assertEquals(EstadoCreacion.ERROR, viewModel.estadoCreacion.value)
+
+        // when
+        viewModel.consumirErrorCreacion()
+
+        // then
+        assertEquals(EstadoCreacion.INICIAL, viewModel.estadoCreacion.value)
+    }
+
+    @Test
+    fun actualizarCita_actualizaEnRepositorioYRecargaLista() {
+        // given
+        val citaActualizada = Cita(
+            id = "cita-1",
+            turno = 1,
+            nombreMascota = "Toby",
+            raza = "Boxer",
+            propietario = "Pedro Silva",
+            telefono = "3204445566",
+            sintoma = "Tiene garrapatas",
+        )
+        val listaActualizada = listOf(citaActualizada)
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Boolean) -> Unit).invoke(true)
+            null
+        }.whenever(repository).actualizarCita(eq(citaActualizada), any())
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(listaActualizada)
+            null
+        }.whenever(repository).obtenerCitas(any())
+
+        // when
+        viewModel.actualizarCita(citaActualizada)
+
+        // then
+        verify(repository).actualizarCita(eq(citaActualizada), any())
+        verify(repository).obtenerCitas(any())
+        assertEquals(EstadoEdicion.GUARDADA, viewModel.estadoEdicion.value)
+        assertEquals(citaActualizada, viewModel.citaSeleccionada.value)
+        assertEquals(listaActualizada, viewModel.listaCitas.value)
+    }
+
+    @Test
+    fun eliminarCita_eliminaEnRepositorioYRecargaLista() {
+        // given
+        val citaId = "cita-1"
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Boolean) -> Unit).invoke(true)
+            null
+        }.whenever(repository).eliminarCita(eq(citaId), any())
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(emptyList())
+            null
+        }.whenever(repository).obtenerCitas(any())
+
+        // when
+        viewModel.eliminarCita(citaId)
+
+        // then
+        verify(repository).eliminarCita(eq(citaId), any())
+        verify(repository).obtenerCitas(any())
+        assertEquals(EstadoEliminacion.ELIMINADA, viewModel.estadoEliminacion.value)
+        assertNull(viewModel.citaSeleccionada.value)
+        assertEquals(emptyList<Cita>(), viewModel.listaCitas.value)
+    }
+
+    @Test
+    fun eliminarCita_errorYConsumirResultadoEliminacionReiniciaEstado() {
+        // given
+        val citaId = "cita-1"
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Boolean) -> Unit).invoke(false)
+            null
+        }.whenever(repository).eliminarCita(eq(citaId), any())
+
+        // when
+        viewModel.eliminarCita(citaId)
+
+        // then
+        assertEquals(EstadoEliminacion.ERROR, viewModel.estadoEliminacion.value)
+
+        // when
+        viewModel.consumirResultadoEliminacion()
+
+        // then
+        assertEquals(EstadoEliminacion.INICIAL, viewModel.estadoEliminacion.value)
+    }
+
+    @Test
+    fun cargarCitaParaEditar_cargaCitaYMarcaEstadoLista() {
+        // given
+        val cita = Cita(id = "cita-2", turno = 2, nombreMascota = "Coco", raza = "Pug")
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            (invocation.arguments[1] as (Cita?) -> Unit).invoke(cita)
+            null
+        }.whenever(repository).obtenerCitaPorId(eq("cita-2"), any())
+
+        // when
+        viewModel.cargarCitaParaEditar("cita-2")
+
+        // then
+        verify(repository).obtenerCitaPorId(eq("cita-2"), any())
+        assertEquals(cita, viewModel.citaSeleccionada.value)
+        assertEquals(EstadoEdicion.LISTA, viewModel.estadoEdicion.value)
+    }
+
+    @Test
+    fun puedeEditarCita_validaCamposCorrectamente() {
+        // given
+        val nombreValido = "Firulais"
+        val razaValida = "Labrador"
+        val propietarioValido = "Ana Perez"
+        val telefonoValido = "3001234567"
+
+        // when
+        val resultadoValido = viewModel.puedeEditarCita(
+            nombreValido,
+            razaValida,
+            propietarioValido,
+            telefonoValido,
+        )
+        val resultadoInvalido = viewModel.puedeEditarCita(
+            "",
+            razaValida,
+            propietarioValido,
+            "300abc",
+        )
+
+        // then
+        assertTrue(resultadoValido)
+        assertFalse(resultadoInvalido)
+    }
+}

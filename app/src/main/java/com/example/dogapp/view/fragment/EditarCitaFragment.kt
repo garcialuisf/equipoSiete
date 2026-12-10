@@ -10,6 +10,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentEditarCitaBinding
@@ -17,7 +18,10 @@ import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEdicion
 import com.example.dogapp.viewmodel.RazaViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class EditarCitaFragment : Fragment() {
 
     private var _binding: FragmentEditarCitaBinding? = null
@@ -25,6 +29,7 @@ class EditarCitaFragment : Fragment() {
     private val citaViewModel: CitaViewModel by viewModels()
     private val razaViewModel: RazaViewModel by viewModels()
     private var formularioCargado = false
+    private var guardandoEdicion = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -38,19 +43,19 @@ class EditarCitaFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         formularioCargado = savedInstanceState?.getBoolean(FORMULARIO_CARGADO) ?: false
-        val citaId = requireArguments().getInt(CITA_ID)
+        val citaId = requireArguments().getString(CITA_ID).orEmpty()
         configurarFormulario(citaId)
         observarDatos()
         citaViewModel.cargarCitaParaEditar(citaId)
     }
 
-    private fun configurarFormulario(citaId: Int) {
+    private fun configurarFormulario(citaId: String) {
         binding.toolbar.volver.setOnClickListener {
             val navController = findNavController()
             if (!navController.popBackStack(R.id.detalleCitaFragment, false)) {
                 navController.navigate(
                     R.id.action_editarCitaFragment_to_detalleCitaFragment,
-                    Bundle().apply { putInt(CITA_ID, citaId) },
+                    Bundle().apply { putString(CITA_ID, citaId) },
                 )
             }
         }
@@ -59,14 +64,41 @@ class EditarCitaFragment : Fragment() {
             campo.doAfterTextChanged { actualizarBoton() }
         }
 
-        binding.editar.setOnClickListener {
-            binding.raza.dismissDropDown()
-            citaViewModel.editarCita(
-                binding.nombre.text.toString(),
-                binding.raza.text.toString(),
-                binding.propietario.text.toString(),
-                binding.telefono.text.toString(),
+        binding.editar.setOnClickListener { editarCita() }
+    }
+
+    private fun editarCita() {
+        if (guardandoEdicion) return
+        val original = citaViewModel.citaSeleccionada.value ?: return
+        val nombre = binding.nombre.text.toString()
+        val raza = binding.raza.text.toString()
+        val propietario = binding.propietario.text.toString()
+        val telefono = binding.telefono.text.toString()
+        if (!citaViewModel.puedeEditarCita(nombre, raza, propietario, telefono)) return
+
+        binding.raza.dismissDropDown()
+        guardandoEdicion = true
+        binding.progresoEdicion.isVisible = true
+        binding.editar.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            val razaNueva = raza.trim()
+            val imagen = try {
+                if (razaNueva.equals(original.raza.trim(), ignoreCase = true)) {
+                    original.imagenUrl
+                } else {
+                    razaViewModel.obtenerImagenPorRaza(razaNueva)
+                }
+            } finally {
+                guardandoEdicion = false
+            }
+            val actualizada = original.copy(
+                nombreMascota = nombre.trim(),
+                raza = razaNueva,
+                propietario = propietario.trim(),
+                telefono = telefono,
+                imagenUrl = imagen,
             )
+            citaViewModel.actualizarCita(actualizada)
         }
     }
 
@@ -100,12 +132,13 @@ class EditarCitaFragment : Fragment() {
     }
 
     private fun mostrarEstado(estado: EstadoEdicion) {
-        val editable = estado == EstadoEdicion.LISTA || estado == EstadoEdicion.ERROR
+        val editable = !guardandoEdicion && (estado == EstadoEdicion.LISTA || estado == EstadoEdicion.ERROR)
         binding.campoNombre.isEnabled = editable
         binding.campoRaza.isEnabled = editable
         binding.campoPropietario.isEnabled = editable
         binding.campoTelefono.isEnabled = editable
-        binding.progresoEdicion.isVisible = estado == EstadoEdicion.CARGANDO ||
+        binding.progresoEdicion.isVisible = guardandoEdicion ||
+            estado == EstadoEdicion.CARGANDO ||
             estado == EstadoEdicion.GUARDANDO
 
         val mensaje = when (estado) {
@@ -127,7 +160,8 @@ class EditarCitaFragment : Fragment() {
 
     private fun actualizarBoton() {
         val estado = citaViewModel.estadoEdicion.value
-        binding.editar.isEnabled = (estado == EstadoEdicion.LISTA || estado == EstadoEdicion.ERROR) &&
+        binding.editar.isEnabled = !guardandoEdicion &&
+            (estado == EstadoEdicion.LISTA || estado == EstadoEdicion.ERROR) &&
             citaViewModel.puedeEditarCita(
                 binding.nombre.text.toString(),
                 binding.raza.text.toString(),

@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">dogApp</string>
     <string name="title_login">Login</string>
+    <string name="login_incorrecto">Login incorrecto</string>
     <string name="login_title">DogApp</string>
     <string name="login_email_hint">Email</string>
     <string name="login_password_hint">Password</string>

@@ -77,10 +77,9 @@ class LoginFragment : Fragment() {
         authViewModel.estadoAuth.observe(viewLifecycleOwner) { estado ->
             actualizarBotones()
             when (estado) {
-                EstadoAuth.LOGIN_EXITOSO -> navegarAHome()
+                EstadoAuth.LOGIN_EXITOSO, EstadoAuth.REGISTRO_EXITOSO -> navegarAHome()
                 EstadoAuth.ERROR_LOGIN -> mostrarError(R.string.login_incorrecto)
                 EstadoAuth.ERROR_REGISTRO -> mostrarError(R.string.login_error_registro)
-                EstadoAuth.REGISTRO_EXITOSO -> authViewModel.consumirResultado()
                 else -> Unit
             }
         }
@@ -101,8 +100,10 @@ class LoginFragment : Fragment() {
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.loginFragment) return
 
-        if (authViewModel.consumirResultado() == EstadoAuth.LOGIN_EXITOSO) {
-            navController.navigate(R.id.action_loginFragment_to_homeFragment)
+        when (authViewModel.consumirResultado()) {
+            EstadoAuth.LOGIN_EXITOSO, EstadoAuth.REGISTRO_EXITOSO ->
+                navController.navigate(R.id.action_loginFragment_to_homeFragment)
+            else -> Unit
         }
     }
 

@@ -147,26 +147,12 @@
                 android:textAllCaps="false"
                 android:textColor="@color/blanco"
                 android:textSize="20sp"
+                android:layout_marginBottom="24dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintVertical_bias="0.0"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/btnLogin" />
-
-            <com.airbnb.lottie.LottieAnimationView
-                android:id="@+id/lottieFingerprint"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:contentDescription="@string/login_fingerprint_description"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintDimensionRatio="1:1"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/btnRegister"
-                app:layout_constraintVertical_bias="0.45"
-                app:layout_constraintWidth_percent="0.40"
-                app:layout_constraintWidth_max="180dp"
-                app:lottie_autoPlay="true"
-                app:lottie_loop="true"
-                app:lottie_rawRes="@raw/fingerprint" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

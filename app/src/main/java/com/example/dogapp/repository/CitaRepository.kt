@@ -10,6 +10,10 @@ class CitaRepository @Inject constructor(
 ) {
 
     fun obtenerCitas(onResult: (List<Cita>) -> Unit) {
+        obtenerCitas(onResult) { onResult(emptyList()) }
+    }
+
+    fun obtenerCitas(onResult: (List<Cita>) -> Unit, onError: () -> Unit) {
         db.collection(Constants.COLECCION_CITAS)
             .get()
             .addOnSuccessListener { snapshot ->
@@ -18,9 +22,7 @@ class CitaRepository @Inject constructor(
                 }.sortedBy { it.turno }
                 onResult(citas)
             }
-            .addOnFailureListener {
-                onResult(emptyList())
-            }
+            .addOnFailureListener { onError() }
     }
 
     fun obtenerCitaPorId(id: String, onResult: (Cita?) -> Unit) {

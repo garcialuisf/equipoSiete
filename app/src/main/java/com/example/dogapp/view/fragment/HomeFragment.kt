@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.isVisible
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -14,6 +15,7 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentHomeBinding
 import com.example.dogapp.view.adapter.CitaAdapter
 import com.example.dogapp.viewmodel.CitaViewModel
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoLista
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -56,6 +58,19 @@ class HomeFragment : Fragment() {
         binding.rvCitas.adapter = adapter
         citaViewModel.listaCitas.observe(viewLifecycleOwner) { citas ->
             adapter.submitList(citas.orEmpty())
+        }
+        binding.reintentarCitas.setOnClickListener { citaViewModel.cargarCitas() }
+        citaViewModel.estadoLista.observe(viewLifecycleOwner) { estado ->
+            binding.rvCitas.isVisible = estado == EstadoLista.LISTA
+            binding.progresoCitas.isVisible = estado == EstadoLista.CARGANDO
+            binding.estadoCitas.isVisible = estado == EstadoLista.VACIA || estado == EstadoLista.ERROR
+            binding.reintentarCitas.isVisible = estado == EstadoLista.ERROR
+            if (estado == EstadoLista.VACIA || estado == EstadoLista.ERROR) {
+                binding.estadoCitas.setText(
+                    if (estado == EstadoLista.VACIA) R.string.home_citas_vacias
+                    else R.string.home_citas_error,
+                )
+            }
         }
     }
 

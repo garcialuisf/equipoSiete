@@ -38,6 +38,45 @@ class CitaViewModelTest {
     }
 
     @Test
+    fun cargarCitas_distingueErrorDeListaVaciaAlReintentar() {
+        var responder: (List<Cita>) -> Unit = {}
+        var fallar: () -> Unit = {}
+        doAnswer { invocation ->
+            responder = invocation.getArgument(0)
+            fallar = invocation.getArgument(1)
+            null
+        }.whenever(repository).obtenerCitas(any(), any())
+
+        viewModel.cargarCitas()
+        assertEquals(CitaViewModel.EstadoLista.CARGANDO, viewModel.estadoLista.value)
+        fallar()
+        assertEquals(CitaViewModel.EstadoLista.ERROR, viewModel.estadoLista.value)
+
+        viewModel.cargarCitas()
+        assertEquals(CitaViewModel.EstadoLista.CARGANDO, viewModel.estadoLista.value)
+        responder(emptyList())
+        assertEquals(CitaViewModel.EstadoLista.VACIA, viewModel.estadoLista.value)
+    }
+
+    @Test
+    fun cargarCitas_descartaRespuestaDeUnaSolicitudAnterior() {
+        val respuestas = mutableListOf<(List<Cita>) -> Unit>()
+        doAnswer { invocation ->
+            respuestas.add(invocation.getArgument(0))
+            null
+        }.whenever(repository).obtenerCitas(any(), any())
+
+        viewModel.cargarCitas()
+        viewModel.cargarCitas()
+        val vigente = listOf(Cita(id = "cita-vigente", turno = 5))
+        respuestas[1](vigente)
+        respuestas[0](emptyList())
+
+        assertEquals(vigente, viewModel.listaCitas.value)
+        assertEquals(CitaViewModel.EstadoLista.LISTA, viewModel.estadoLista.value)
+    }
+
+    @Test
     fun cargarCitas_actualizaListaCitasConListaSimulada() {
         // given
         val citasEsperadas = listOf(
@@ -64,14 +103,14 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(citasEsperadas)
             null
-        }.whenever(repository).obtenerCitas(any())
+        }.whenever(repository).obtenerCitas(any(), any())
 
         // when
         viewModel.cargarCitas()
 
         // then
         assertEquals(citasEsperadas, viewModel.listaCitas.value)
-        verify(repository).obtenerCitas(any())
+        verify(repository).obtenerCitas(any(), any())
     }
 
     @Test
@@ -121,14 +160,14 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(listaActualizada)
             null
-        }.whenever(repository).obtenerCitas(any())
+        }.whenever(repository).obtenerCitas(any(), any())
 
         // when
         viewModel.guardarCita(nuevaCita)
 
         // then
         verify(repository).guardarCita(eq(nuevaCita), any())
-        verify(repository).obtenerCitas(any())
+        verify(repository).obtenerCitas(any(), any())
         assertEquals(EstadoCreacion.GUARDADA, viewModel.estadoCreacion.value)
         assertEquals(listaActualizada, viewModel.listaCitas.value)
     }
@@ -178,14 +217,14 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(listaActualizada)
             null
-        }.whenever(repository).obtenerCitas(any())
+        }.whenever(repository).obtenerCitas(any(), any())
 
         // when
         viewModel.actualizarCita(citaActualizada)
 
         // then
         verify(repository).actualizarCita(eq(citaActualizada), any())
-        verify(repository).obtenerCitas(any())
+        verify(repository).obtenerCitas(any(), any())
         assertEquals(EstadoEdicion.GUARDADA, viewModel.estadoEdicion.value)
         assertEquals(citaActualizada, viewModel.citaSeleccionada.value)
         assertEquals(listaActualizada, viewModel.listaCitas.value)
@@ -204,14 +243,14 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(emptyList())
             null
-        }.whenever(repository).obtenerCitas(any())
+        }.whenever(repository).obtenerCitas(any(), any())
 
         // when
         viewModel.eliminarCita(citaId)
 
         // then
         verify(repository).eliminarCita(eq(citaId), any())
-        verify(repository).obtenerCitas(any())
+        verify(repository).obtenerCitas(any(), any())
         assertEquals(EstadoEliminacion.ELIMINADA, viewModel.estadoEliminacion.value)
         assertNull(viewModel.citaSeleccionada.value)
         assertEquals(emptyList<Cita>(), viewModel.listaCitas.value)

@@ -20,6 +20,12 @@ class CitaViewModel @Inject constructor(
 
     enum class EstadoEliminacion { INICIAL, EN_CURSO, ELIMINADA, NO_DISPONIBLE, ERROR }
 
+    enum class EstadoLista { CARGANDO, LISTA, VACIA, ERROR }
+
+    private val _estadoLista = MutableLiveData(EstadoLista.CARGANDO)
+    val estadoLista: LiveData<EstadoLista> get() = _estadoLista
+    private var solicitudLista = 0
+
     private val _listaCitas = MutableLiveData<List<Cita>>()
     val listaCitas: LiveData<List<Cita>> get() = _listaCitas
 
@@ -39,9 +45,22 @@ class CitaViewModel @Inject constructor(
     private var solicitudCarga = 0
 
     fun cargarCitas() {
-        repository.obtenerCitas { citas ->
-            _listaCitas.value = citas
-        }
+        val solicitudActual = ++solicitudLista
+        _estadoLista.value = EstadoLista.CARGANDO
+        repository.obtenerCitas(
+            onResult = { citas ->
+                if (solicitudActual == solicitudLista) {
+                    _listaCitas.value = citas
+                    _estadoLista.value = if (citas.isEmpty()) EstadoLista.VACIA else EstadoLista.LISTA
+                }
+            },
+            onError = {
+                if (solicitudActual == solicitudLista) {
+                    _listaCitas.value = emptyList()
+                    _estadoLista.value = EstadoLista.ERROR
+                }
+            },
+        )
     }
 
     fun cargarCita(id: String) {

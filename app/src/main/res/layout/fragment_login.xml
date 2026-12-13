@@ -2,57 +2,159 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/layoutLogin"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/gris_oscuro">
+        android:fillViewport="true">
 
-        <ImageView
-            android:id="@+id/ivDogHead"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:contentDescription="@string/login_dog_head_description"
-            android:scaleType="fitEnd"
-            android:src="@drawable/dog_head"
-            android:translationX="80dp"
-            app:layout_constraintDimensionRatio="H,2000:1607"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintWidth_percent="1.0"
-            app:layout_constraintWidth_max="600dp" />
-
-        <TextView
-            android:id="@+id/tvDogAppTitle"
-            android:layout_width="wrap_content"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/layoutLogin"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:fontFamily="@font/dogapp_font"
-            android:text="@string/login_title"
-            android:textColor="@color/blanco"
-            android:textSize="70sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="@id/ivDogHead"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            android:background="@color/gris_oscuro">
 
-        <com.airbnb.lottie.LottieAnimationView
-            android:id="@+id/lottieFingerprint"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:contentDescription="@string/login_fingerprint_description"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/ivDogHead"
-            app:layout_constraintVertical_bias="0.45"
-            app:layout_constraintWidth_percent="0.40"
-            app:layout_constraintWidth_max="180dp"
-            app:lottie_autoPlay="true"
-            app:lottie_loop="true"
-            app:lottie_rawRes="@raw/fingerprint" />
+            <ImageView
+                android:id="@+id/ivDogHead"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@string/login_dog_head_description"
+                android:scaleType="fitCenter"
+                android:scaleX="1.45"
+                android:scaleY="1.45"
+                android:src="@drawable/dog_head"
+                android:transformPivotX="0dp"
+                android:transformPivotY="0dp"
+                app:layout_constraintDimensionRatio="H,7:5"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="1.0"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_percent="0.64"
+                app:layout_constraintWidth_max="360dp" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            <!-- Reserva la altura visual de ivDogHead tras aplicar su escala de 1.45. -->
+            <Space
+                android:id="@+id/dogHeadVisualBounds"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:layout_constraintDimensionRatio="H,7:5"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="@id/ivDogHead"
+                app:layout_constraintWidth_percent="0.928"
+                app:layout_constraintWidth_max="522dp" />
+
+            <TextView
+                android:id="@+id/tvDogAppTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/lilita_one"
+                android:text="@string/login_title"
+                android:textColor="@color/blanco"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/dogHeadVisualBounds" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilLoginEmail"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="32dp"
+                android:hint="@string/login_email_hint"
+                android:textColorHint="@color/blanco"
+                app:boxStrokeColor="@color/login_email_outline"
+                app:hintTextColor="@color/blanco"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tvDogAppTitle"
+                app:layout_constraintWidth_max="480dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLoginEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="emailAddress"
+                    android:inputType="textEmailAddress"
+                    android:maxLength="40"
+                    android:maxLines="1"
+                    android:textColor="@color/blanco" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilLoginPassword"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="40dp"
+                android:hint="@string/login_password_hint"
+                android:textColorHint="@color/blanco"
+                app:boxStrokeColor="@color/login_email_outline"
+                app:hintTextColor="@color/blanco"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tilLoginEmail"
+                app:layout_constraintWidth_max="480dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLoginPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="password"
+                    android:digits="0123456789"
+                    android:inputType="numberPassword"
+                    android:maxLength="6"
+                    android:maxLines="1"
+                    android:textColor="@color/blanco" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLogin"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="52dp"
+                android:enabled="false"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/title_login"
+                android:textAllCaps="false"
+                android:textColor="@color/login_button_text"
+                app:backgroundTint="@color/login_button_background"
+                app:cornerRadius="26dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tilLoginPassword"
+                app:layout_constraintWidth_max="440dp"
+                app:layout_constraintWidth_percent="0.85" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRegister"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:enabled="false"
+                android:minHeight="48dp"
+                android:minWidth="48dp"
+                android:text="@string/login_register"
+                android:textAllCaps="false"
+                android:textColor="@color/blanco"
+                android:textSize="20sp"
+                android:layout_marginBottom="24dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintVertical_bias="0.0"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/btnLogin" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </ScrollView>
 </layout>

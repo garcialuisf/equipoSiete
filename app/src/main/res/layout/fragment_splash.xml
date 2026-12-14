@@ -22,6 +22,7 @@
             app:layout_constraintWidth_max="240dp"
             app:layout_constraintWidth_percent="0.50"
             app:lottie_autoPlay="true"
+            app:lottie_enableMergePathsForKitKatAndAbove="true"
             app:lottie_loop="true"
             app:lottie_rawRes="@raw/splash_dog" />
 

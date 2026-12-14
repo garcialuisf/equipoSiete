@@ -14,6 +14,7 @@ import com.bumptech.glide.Glide
 import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentDetalleCitaBinding
 import com.example.dogapp.viewmodel.CitaViewModel
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoDetalle
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -39,17 +40,19 @@ class DetalleCitaFragment : Fragment() {
         binding.toolbar.volver.setOnClickListener { volverAHome() }
 
         val citaId = arguments?.getString("citaId").orEmpty()
-        if (citaId.isBlank()) {
-            binding.toolbar.titulo = getString(R.string.detalle_cita_no_disponible)
-            return
-        }
-
         citaViewModel.citaSeleccionada.observe(viewLifecycleOwner) { cita ->
             val citaActual = cita?.takeIf { it.id == citaId }
-            binding.toolbar.titulo = citaActual?.nombreMascota
-                ?: getString(R.string.detalle_cita_no_disponible)
             binding.cita = citaActual
             mostrarImagenMascota(citaActual?.imagenUrl)
+        }
+        citaViewModel.estadoDetalle.observe(viewLifecycleOwner) { estado ->
+            binding.toolbar.titulo = when (estado) {
+                EstadoDetalle.CARGANDO -> getString(R.string.detalle_cita_cargando)
+                EstadoDetalle.NO_DISPONIBLE -> getString(R.string.detalle_cita_no_disponible)
+                EstadoDetalle.ERROR -> getString(R.string.detalle_cita_carga_error)
+                EstadoDetalle.LISTA -> binding.cita?.nombreMascota
+                    ?: getString(R.string.detalle_cita_no_disponible)
+            }
         }
         binding.fabEditarCita.setOnClickListener { abrirEditarCita(citaId) }
         configurarEliminacion(citaId)

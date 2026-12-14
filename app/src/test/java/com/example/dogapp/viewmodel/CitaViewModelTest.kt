@@ -129,14 +129,14 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[1] as (Cita?) -> Unit).invoke(citaEsperada)
             null
-        }.whenever(repository).obtenerCitaPorId(eq("cita-1"), any())
+        }.whenever(repository).obtenerCitaPorId(eq("cita-1"), any(), any())
 
         // when
         viewModel.cargarCita("cita-1")
 
         // then
         assertEquals(citaEsperada, viewModel.citaSeleccionada.value)
-        verify(repository).obtenerCitaPorId(eq("cita-1"), any())
+        verify(repository).obtenerCitaPorId(eq("cita-1"), any(), any())
     }
 
     @Test

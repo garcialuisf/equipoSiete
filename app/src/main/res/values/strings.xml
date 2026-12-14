@@ -24,6 +24,8 @@
     <string name="title_editar_cita">Editar Cita</string>
     <string name="title_detalle_cita">Detalle</string>
     <string name="detalle_cita_volver_home">Volver al administrador de citas</string>
+    <string name="detalle_cita_cargando">Cargando cita…</string>
+    <string name="detalle_cita_carga_error">No se pudo cargar la cita</string>
     <string name="detalle_cita_no_disponible">Cita no disponible</string>
     <string name="detalle_cita_propietario">Propietario: %1$s</string>
     <string name="detalle_cita_telefono">Teléfono: %1$s</string>

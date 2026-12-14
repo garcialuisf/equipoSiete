@@ -18,6 +18,8 @@ class CitaViewModel @Inject constructor(
 
     enum class EstadoEdicion { INICIAL, CARGANDO, LISTA, NO_DISPONIBLE, GUARDANDO, GUARDADA, ERROR }
 
+    enum class EstadoDetalle { CARGANDO, LISTA, NO_DISPONIBLE, ERROR }
+
     enum class EstadoEliminacion { INICIAL, EN_CURSO, ELIMINADA, NO_DISPONIBLE, ERROR }
 
     enum class EstadoLista { CARGANDO, LISTA, VACIA, ERROR }
@@ -28,6 +30,9 @@ class CitaViewModel @Inject constructor(
 
     private val _listaCitas = MutableLiveData<List<Cita>>()
     val listaCitas: LiveData<List<Cita>> get() = _listaCitas
+
+    private val _estadoDetalle = MutableLiveData(EstadoDetalle.CARGANDO)
+    val estadoDetalle: LiveData<EstadoDetalle> get() = _estadoDetalle
 
     private val _citaSeleccionada = MutableLiveData<Cita?>()
     val citaSeleccionada: LiveData<Cita?> get() = _citaSeleccionada
@@ -67,13 +72,29 @@ class CitaViewModel @Inject constructor(
         if (_estadoEliminacion.value != EstadoEliminacion.INICIAL) return
 
         val solicitudActual = ++solicitudCarga
-        repository.obtenerCitaPorId(id) { cita ->
-            if (solicitudActual == solicitudCarga &&
-                _estadoEliminacion.value == EstadoEliminacion.INICIAL
-            ) {
-                _citaSeleccionada.value = cita
-            }
+        _citaSeleccionada.value = null
+        if (id.isBlank()) {
+            _estadoDetalle.value = EstadoDetalle.NO_DISPONIBLE
+            return
         }
+
+        _estadoDetalle.value = EstadoDetalle.CARGANDO
+        repository.obtenerCitaPorId(
+            id = id,
+            onResult = { cita ->
+                if (solicitudActual == solicitudCarga) {
+                    val seleccion = cita?.takeIf { it.id == id }
+                    _citaSeleccionada.value = seleccion
+                    _estadoDetalle.value =
+                        if (seleccion == null) EstadoDetalle.NO_DISPONIBLE else EstadoDetalle.LISTA
+                }
+            },
+            onError = {
+                if (solicitudActual == solicitudCarga) {
+                    _estadoDetalle.value = EstadoDetalle.ERROR
+                }
+            },
+        )
     }
 
     fun guardarCita(cita: Cita) {

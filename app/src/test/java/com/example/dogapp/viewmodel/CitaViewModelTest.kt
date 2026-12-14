@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoCreacion
+import com.example.dogapp.viewmodel.CitaViewModel.EstadoDetalle
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEdicion
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
 import org.junit.Assert.assertEquals
@@ -18,6 +19,8 @@ import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -129,14 +132,87 @@ class CitaViewModelTest {
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[1] as (Cita?) -> Unit).invoke(citaEsperada)
             null
-        }.whenever(repository).obtenerCitaPorId(eq("cita-1"), any())
+        }.whenever(repository).obtenerCitaPorId(eq("cita-1"), any(), any())
 
         // when
         viewModel.cargarCita("cita-1")
 
         // then
         assertEquals(citaEsperada, viewModel.citaSeleccionada.value)
-        verify(repository).obtenerCitaPorId(eq("cita-1"), any())
+        verify(repository).obtenerCitaPorId(eq("cita-1"), any(), any())
+    }
+
+    @Test
+    fun cargarCita_distingueDocumentoAusenteDeFalloDeFirestore() {
+        var responder: (Cita?) -> Unit = {}
+        var fallar: () -> Unit = {}
+        doAnswer { invocation ->
+            responder = invocation.getArgument(1)
+            fallar = invocation.getArgument(2)
+            null
+        }.whenever(repository).obtenerCitaPorId(eq("abc-42"), any(), any())
+
+        viewModel.cargarCita("abc-42")
+        assertEquals(EstadoDetalle.CARGANDO, viewModel.estadoDetalle.value)
+        responder(null)
+        assertEquals(EstadoDetalle.NO_DISPONIBLE, viewModel.estadoDetalle.value)
+        assertNull(viewModel.citaSeleccionada.value)
+
+        viewModel.cargarCita("abc-42")
+        fallar()
+        assertEquals(EstadoDetalle.ERROR, viewModel.estadoDetalle.value)
+        assertNull(viewModel.citaSeleccionada.value)
+    }
+
+    @Test
+    fun cargarCita_ignoraIdEnBlancoYRespuestasAnteriores() {
+        val respuestas = mutableListOf<(Cita?) -> Unit>()
+        doAnswer { invocation ->
+            respuestas.add(invocation.getArgument(1))
+            null
+        }.whenever(repository).obtenerCitaPorId(any(), any(), any())
+
+        viewModel.cargarCita("primera-cita")
+        viewModel.cargarCita("segunda-cita")
+        val seleccion = Cita(id = "segunda-cita", turno = 12)
+        respuestas[1](seleccion)
+        respuestas[0](Cita(id = "primera-cita", turno = 4))
+
+        assertEquals(seleccion, viewModel.citaSeleccionada.value)
+        assertEquals(EstadoDetalle.LISTA, viewModel.estadoDetalle.value)
+
+        viewModel.cargarCita(" ")
+        verify(repository, never()).obtenerCitaPorId(eq(" "), any(), any())
+        assertEquals(EstadoDetalle.NO_DISPONIBLE, viewModel.estadoDetalle.value)
+        assertNull(viewModel.citaSeleccionada.value)
+    }
+
+    @Test
+    fun eliminarCita_ignoraPulsacionRepetidaYPermiteReintentarTrasError() {
+        var responder: (Boolean) -> Unit = {}
+        doAnswer { invocation ->
+            responder = invocation.getArgument(1)
+            null
+        }.whenever(repository).eliminarCita(eq("abc-42"), any())
+
+        viewModel.eliminarCita(" ")
+        verify(repository, never()).eliminarCita(eq(" "), any())
+
+        viewModel.eliminarCita("abc-42")
+        viewModel.eliminarCita("abc-42")
+        verify(repository).eliminarCita(eq("abc-42"), any())
+        assertEquals(EstadoEliminacion.EN_CURSO, viewModel.estadoEliminacion.value)
+
+        responder(false)
+        assertEquals(EstadoEliminacion.ERROR, viewModel.estadoEliminacion.value)
+        verify(repository, never()).obtenerCitas(any(), any())
+
+        viewModel.consumirResultadoEliminacion()
+        viewModel.eliminarCita("abc-42")
+        verify(repository, times(2)).eliminarCita(eq("abc-42"), any())
+        responder(true)
+        assertEquals(EstadoEliminacion.ELIMINADA, viewModel.estadoEliminacion.value)
+        verify(repository).obtenerCitas(any(), any())
     }
 
     @Test

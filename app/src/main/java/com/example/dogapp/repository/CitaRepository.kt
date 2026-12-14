@@ -26,6 +26,10 @@ class CitaRepository @Inject constructor(
     }
 
     fun obtenerCitaPorId(id: String, onResult: (Cita?) -> Unit) {
+        obtenerCitaPorId(id, onResult) { onResult(null) }
+    }
+
+    fun obtenerCitaPorId(id: String, onResult: (Cita?) -> Unit, onError: () -> Unit) {
         if (id.isBlank()) {
             onResult(null)
             return
@@ -41,9 +45,7 @@ class CitaRepository @Inject constructor(
                 }
                 onResult(cita)
             }
-            .addOnFailureListener {
-                onResult(null)
-            }
+            .addOnFailureListener { onError() }
     }
 
     fun guardarCita(cita: Cita, onResult: (Boolean) -> Unit) {

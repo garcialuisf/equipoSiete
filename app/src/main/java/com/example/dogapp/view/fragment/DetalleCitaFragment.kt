@@ -43,6 +43,7 @@ class DetalleCitaFragment : Fragment() {
         citaViewModel.citaSeleccionada.observe(viewLifecycleOwner) { cita ->
             val citaActual = cita?.takeIf { it.id == citaId }
             binding.cita = citaActual
+            actualizarBotonEliminar()
             mostrarImagenMascota(citaActual?.imagenUrl)
         }
         citaViewModel.estadoDetalle.observe(viewLifecycleOwner) { estado ->
@@ -63,11 +64,15 @@ class DetalleCitaFragment : Fragment() {
 
     private fun configurarEliminacion(citaId: String) {
         binding.fabEliminarCita.setOnClickListener {
-            citaViewModel.eliminarCita(citaId)
+            val cita = binding.cita?.takeIf { it.id == citaId } ?: return@setOnClickListener
+            if (findNavController().currentDestination?.id != R.id.detalleCitaFragment) {
+                return@setOnClickListener
+            }
+            citaViewModel.eliminarCita(cita.id)
         }
         citaViewModel.estadoEliminacion.observe(viewLifecycleOwner) { estado ->
             val accionesHabilitadas = estado == EstadoEliminacion.INICIAL
-            binding.fabEliminarCita.isEnabled = accionesHabilitadas
+            actualizarBotonEliminar()
             binding.fabEditarCita.isEnabled = accionesHabilitadas
             when (estado) {
                 EstadoEliminacion.ELIMINADA -> {
@@ -81,6 +86,11 @@ class DetalleCitaFragment : Fragment() {
                 else -> Unit
             }
         }
+    }
+
+    private fun actualizarBotonEliminar() {
+        binding.fabEliminarCita.isEnabled = binding.cita != null &&
+            citaViewModel.estadoEliminacion.value == EstadoEliminacion.INICIAL
     }
 
     private fun abrirEditarCita(citaId: String) {

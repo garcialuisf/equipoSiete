@@ -43,7 +43,7 @@ class DetalleCitaFragment : Fragment() {
         citaViewModel.citaSeleccionada.observe(viewLifecycleOwner) { cita ->
             val citaActual = cita?.takeIf { it.id == citaId }
             binding.cita = citaActual
-            actualizarBotonEliminar()
+            actualizarAcciones()
             mostrarImagenMascota(citaActual?.imagenUrl)
         }
         citaViewModel.estadoDetalle.observe(viewLifecycleOwner) { estado ->
@@ -71,9 +71,7 @@ class DetalleCitaFragment : Fragment() {
             citaViewModel.eliminarCita(cita.id)
         }
         citaViewModel.estadoEliminacion.observe(viewLifecycleOwner) { estado ->
-            val accionesHabilitadas = estado == EstadoEliminacion.INICIAL
-            actualizarBotonEliminar()
-            binding.fabEditarCita.isEnabled = accionesHabilitadas
+            actualizarAcciones()
             when (estado) {
                 EstadoEliminacion.ELIMINADA -> {
                     citaViewModel.consumirResultadoEliminacion()
@@ -88,14 +86,16 @@ class DetalleCitaFragment : Fragment() {
         }
     }
 
-    private fun actualizarBotonEliminar() {
-        binding.fabEliminarCita.isEnabled = binding.cita != null &&
+    private fun actualizarAcciones() {
+        val habilitadas = binding.cita != null &&
             citaViewModel.estadoEliminacion.value == EstadoEliminacion.INICIAL
+        binding.fabEliminarCita.isEnabled = habilitadas
+        binding.fabEditarCita.isEnabled = habilitadas
     }
 
     private fun abrirEditarCita(citaId: String) {
         if (citaViewModel.estadoEliminacion.value != EstadoEliminacion.INICIAL) return
-        val cita = citaViewModel.citaSeleccionada.value?.takeIf { it.id == citaId } ?: return
+        val cita = binding.cita?.takeIf { it.id == citaId } ?: return
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.detalleCitaFragment) return
 

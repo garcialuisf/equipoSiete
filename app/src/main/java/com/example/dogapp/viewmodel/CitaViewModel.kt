@@ -4,14 +4,18 @@ package com.example.dogapp.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
+import com.example.dogapp.repository.RazaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CitaViewModel @Inject constructor(
     private val repository: CitaRepository,
+    private val razaRepository: RazaRepository,
 ) : ViewModel() {
 
     enum class EstadoCreacion { INICIAL, GUARDANDO, GUARDADA, ERROR }
@@ -102,31 +106,50 @@ class CitaViewModel @Inject constructor(
         if (estado != EstadoCreacion.INICIAL && estado != EstadoCreacion.ERROR) return
 
         _estadoCreacion.value = EstadoCreacion.GUARDANDO
-        repository.guardarCita(cita) { exito ->
-            if (exito) {
-                cargarCitas()
-                _estadoCreacion.value = EstadoCreacion.GUARDADA
-            } else {
-                _estadoCreacion.value = EstadoCreacion.ERROR
+        viewModelScope.launch {
+            val imagenUrl = cita.imagenUrl.ifBlank {
+                razaRepository.obtenerImagenPorRaza(cita.raza)
+            }
+            repository.guardarCita(cita.copy(imagenUrl = imagenUrl)) { exito ->
+                if (exito) {
+                    cargarCitas()
+                    _estadoCreacion.value = EstadoCreacion.GUARDADA
+                } else {
+                    _estadoCreacion.value = EstadoCreacion.ERROR
+                }
             }
         }
     }
 
-    fun actualizarCita(cita: Cita) {
+    fun editarCita(nombre: String, raza: String, propietario: String, telefono: String) {
         val estado = _estadoEdicion.value
-        if (estado != EstadoEdicion.INICIAL &&
-            estado != EstadoEdicion.LISTA &&
-            estado != EstadoEdicion.ERROR
-        ) return
+        if (estado != EstadoEdicion.LISTA && estado != EstadoEdicion.ERROR) return
+        val original = _citaSeleccionada.value ?: return
+        if (original.id != citaIdEdicion || !puedeEditarCita(nombre, raza, propietario, telefono)) return
 
         _estadoEdicion.value = EstadoEdicion.GUARDANDO
-        repository.actualizarCita(cita) { exito ->
-            if (exito) {
-                _citaSeleccionada.value = cita
-                cargarCitas()
-                _estadoEdicion.value = EstadoEdicion.GUARDADA
+        viewModelScope.launch {
+            val razaActualizada = raza.trim()
+            val imagenUrl = if (razaActualizada.equals(original.raza.trim(), ignoreCase = true)) {
+                original.imagenUrl
             } else {
-                _estadoEdicion.value = EstadoEdicion.ERROR
+                razaRepository.obtenerImagenPorRaza(razaActualizada)
+            }
+            val citaActualizada = original.copy(
+                nombreMascota = nombre.trim(),
+                raza = razaActualizada,
+                propietario = propietario.trim(),
+                telefono = telefono,
+                imagenUrl = imagenUrl,
+            )
+            repository.actualizarCita(citaActualizada) { exito ->
+                if (exito) {
+                    _citaSeleccionada.value = citaActualizada
+                    cargarCitas()
+                    _estadoEdicion.value = EstadoEdicion.GUARDADA
+                } else {
+                    _estadoEdicion.value = EstadoEdicion.ERROR
+                }
             }
         }
     }

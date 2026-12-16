@@ -3,10 +3,19 @@ package com.example.dogapp.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
+import com.example.dogapp.repository.RazaRepository
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoCreacion
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoDetalle
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEdicion
 import com.example.dogapp.viewmodel.CitaViewModel.EstadoEliminacion
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,6 +33,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CitaViewModelTest {
 
     @get:Rule
@@ -32,12 +42,21 @@ class CitaViewModelTest {
     @Mock
     lateinit var repository: CitaRepository
 
+    @Mock
+    lateinit var razaRepository: RazaRepository
+
     private lateinit var viewModel: CitaViewModel
 
     @Before
     fun setup() {
+        Dispatchers.setMain(StandardTestDispatcher())
         MockitoAnnotations.openMocks(this)
-        viewModel = CitaViewModel(repository)
+        viewModel = CitaViewModel(repository, razaRepository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -216,7 +235,7 @@ class CitaViewModelTest {
     }
 
     @Test
-    fun guardarCita_guardaEnRepositorioYRecargaLista() {
+    fun guardarCita_esperaConfirmacionConImagenYRecargaLista() = runTest {
         // given
         val nuevaCita = Cita(
             nombreMascota = "Luna",
@@ -224,14 +243,16 @@ class CitaViewModelTest {
             propietario = "Maria Diaz",
             telefono = "3001112233",
             sintoma = "No come",
-            imagenUrl = "https://example.com/luna.jpg",
         )
-        val listaActualizada = listOf(nuevaCita.copy(id = "cita-1", turno = 1))
+        val imagenUrl = "https://example.com/luna.jpg"
+        whenever(razaRepository.obtenerImagenPorRaza(nuevaCita.raza)).thenReturn(imagenUrl)
+        val citaConImagen = nuevaCita.copy(imagenUrl = imagenUrl)
+        val listaActualizada = listOf(citaConImagen.copy(id = "cita-1", turno = 1))
+        var confirmarGuardado: (Boolean) -> Unit = {}
         doAnswer { invocation ->
-            @Suppress("UNCHECKED_CAST")
-            (invocation.arguments[1] as (Boolean) -> Unit).invoke(true)
+            confirmarGuardado = invocation.getArgument(1)
             null
-        }.whenever(repository).guardarCita(eq(nuevaCita), any())
+        }.whenever(repository).guardarCita(eq(citaConImagen), any())
         doAnswer { invocation ->
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[0] as (List<Cita>) -> Unit).invoke(listaActualizada)
@@ -240,18 +261,27 @@ class CitaViewModelTest {
 
         // when
         viewModel.guardarCita(nuevaCita)
+        assertEquals(EstadoCreacion.GUARDANDO, viewModel.estadoCreacion.value)
+        viewModel.guardarCita(nuevaCita)
+        runCurrent()
 
         // then
-        verify(repository).guardarCita(eq(nuevaCita), any())
+        verify(razaRepository).obtenerImagenPorRaza(nuevaCita.raza)
+        verify(repository).guardarCita(eq(citaConImagen), any())
+        verify(repository, never()).obtenerCitas(any(), any())
+        assertEquals(EstadoCreacion.GUARDANDO, viewModel.estadoCreacion.value)
+
+        confirmarGuardado(true)
         verify(repository).obtenerCitas(any(), any())
         assertEquals(EstadoCreacion.GUARDADA, viewModel.estadoCreacion.value)
         assertEquals(listaActualizada, viewModel.listaCitas.value)
     }
 
     @Test
-    fun guardarCita_errorYConsumirErrorCreacionReiniciaEstado() {
+    fun guardarCita_sinImagenIntentaGuardarYPermiteReintentarSiFalla() = runTest {
         // given
         val nuevaCita = Cita(nombreMascota = "Luna", raza = "Poodle")
+        whenever(razaRepository.obtenerImagenPorRaza(nuevaCita.raza)).thenReturn("")
         doAnswer { invocation ->
             @Suppress("UNCHECKED_CAST")
             (invocation.arguments[1] as (Boolean) -> Unit).invoke(false)
@@ -260,8 +290,10 @@ class CitaViewModelTest {
 
         // when
         viewModel.guardarCita(nuevaCita)
+        runCurrent()
 
         // then
+        verify(repository).guardarCita(eq(nuevaCita), any())
         assertEquals(EstadoCreacion.ERROR, viewModel.estadoCreacion.value)
 
         // when
@@ -272,21 +304,25 @@ class CitaViewModelTest {
     }
 
     @Test
-    fun actualizarCita_actualizaEnRepositorioYRecargaLista() {
-        // given
-        val citaActualizada = Cita(
+    fun editarCita_buscaImagenParaLaNuevaRazaYEsperaConfirmacion() = runTest {
+        val citaOriginal = Cita(
             id = "cita-1",
             turno = 1,
             nombreMascota = "Toby",
-            raza = "Boxer",
+            raza = "Poodle",
             propietario = "Pedro Silva",
             telefono = "3204445566",
             sintoma = "Tiene garrapatas",
+            imagenUrl = "https://example.com/poodle.jpg",
         )
+        val imagenUrl = "https://example.com/boxer.jpg"
+        val citaActualizada = citaOriginal.copy(raza = "Boxer", imagenUrl = imagenUrl)
         val listaActualizada = listOf(citaActualizada)
+        cargarCitaParaEditar(citaOriginal)
+        whenever(razaRepository.obtenerImagenPorRaza("Boxer")).thenReturn(imagenUrl)
+        var confirmarActualizacion: (Boolean) -> Unit = {}
         doAnswer { invocation ->
-            @Suppress("UNCHECKED_CAST")
-            (invocation.arguments[1] as (Boolean) -> Unit).invoke(true)
+            confirmarActualizacion = invocation.getArgument(1)
             null
         }.whenever(repository).actualizarCita(eq(citaActualizada), any())
         doAnswer { invocation ->
@@ -295,15 +331,116 @@ class CitaViewModelTest {
             null
         }.whenever(repository).obtenerCitas(any(), any())
 
-        // when
-        viewModel.actualizarCita(citaActualizada)
+        viewModel.editarCita("Toby", " Boxer ", "Pedro Silva", "3204445566")
+        assertEquals(EstadoEdicion.GUARDANDO, viewModel.estadoEdicion.value)
+        viewModel.editarCita("Otro nombre", "Boxer", "Pedro Silva", "3204445566")
+        runCurrent()
 
-        // then
+        verify(razaRepository).obtenerImagenPorRaza("Boxer")
         verify(repository).actualizarCita(eq(citaActualizada), any())
+        verify(repository, never()).obtenerCitas(any(), any())
+        assertEquals(EstadoEdicion.GUARDANDO, viewModel.estadoEdicion.value)
+        confirmarActualizacion(true)
+
         verify(repository).obtenerCitas(any(), any())
         assertEquals(EstadoEdicion.GUARDADA, viewModel.estadoEdicion.value)
         assertEquals(citaActualizada, viewModel.citaSeleccionada.value)
         assertEquals(listaActualizada, viewModel.listaCitas.value)
+    }
+
+    @Test
+    fun editarCita_mismaRazaConservaImagenYUnErrorMantieneLaCitaOriginal() = runTest {
+        val citaOriginal = Cita(
+            id = "cita-1",
+            nombreMascota = "Toby",
+            raza = "Boxer",
+            propietario = "Pedro Silva",
+            telefono = "3204445566",
+            imagenUrl = "https://example.com/boxer.jpg",
+        )
+        val citaActualizada = citaOriginal.copy(nombreMascota = "Max", raza = "boxer")
+        cargarCitaParaEditar(citaOriginal)
+        doAnswer { invocation ->
+            invocation.getArgument<(Boolean) -> Unit>(1)(false)
+            null
+        }.whenever(repository).actualizarCita(eq(citaActualizada), any())
+
+        viewModel.editarCita("Max", "boxer", "Pedro Silva", "3204445566")
+        runCurrent()
+
+        verify(razaRepository, never()).obtenerImagenPorRaza(any())
+        verify(repository).actualizarCita(eq(citaActualizada), any())
+        verify(repository, never()).obtenerCitas(any(), any())
+        assertEquals(EstadoEdicion.ERROR, viewModel.estadoEdicion.value)
+        assertEquals(citaOriginal, viewModel.citaSeleccionada.value)
+    }
+
+    @Test
+    fun editarCita_sinCitaCargadaNoConsultaImagenNiActualiza() = runTest {
+        viewModel.editarCita("Toby", "Boxer", "Pedro Silva", "3204445566")
+        runCurrent()
+
+        verify(razaRepository, never()).obtenerImagenPorRaza(any())
+        verify(repository, never()).actualizarCita(any(), any())
+        assertEquals(EstadoEdicion.INICIAL, viewModel.estadoEdicion.value)
+    }
+
+    @Test
+    fun editarCita_conTelefonoInvalidoMantieneLaCitaSinCambios() = runTest {
+        val original = Cita(id = "cita-1", nombreMascota = "Toby", raza = "Boxer")
+        cargarCitaParaEditar(original)
+
+        viewModel.editarCita("Max", "Poodle", "Pedro Silva", "320A")
+        runCurrent()
+
+        verify(razaRepository, never()).obtenerImagenPorRaza(any())
+        verify(repository, never()).actualizarCita(any(), any())
+        assertEquals(EstadoEdicion.LISTA, viewModel.estadoEdicion.value)
+        assertEquals(original, viewModel.citaSeleccionada.value)
+    }
+
+    @Test
+    fun editarCita_sinImagenPermiteReintentarYGuardaLaUrlVacia() = runTest {
+        val original = Cita(
+            id = "cita-1",
+            turno = 5,
+            nombreMascota = "Toby",
+            raza = "Boxer",
+            propietario = "Pedro Silva",
+            telefono = "3204445566",
+            sintoma = "No come",
+            imagenUrl = "https://example.com/boxer.jpg",
+        )
+        val actualizada = original.copy(raza = "Poodle", imagenUrl = "")
+        cargarCitaParaEditar(original)
+        whenever(razaRepository.obtenerImagenPorRaza("Poodle")).thenReturn("")
+        val confirmarActualizaciones = mutableListOf<(Boolean) -> Unit>()
+        doAnswer { invocation ->
+            confirmarActualizaciones.add(invocation.getArgument(1))
+            null
+        }.whenever(repository).actualizarCita(eq(actualizada), any())
+
+        viewModel.editarCita("Toby", "Poodle", "Pedro Silva", "3204445566")
+        runCurrent()
+        confirmarActualizaciones.single()(false)
+        assertEquals(EstadoEdicion.ERROR, viewModel.estadoEdicion.value)
+        assertEquals(original, viewModel.citaSeleccionada.value)
+
+        viewModel.editarCita("Toby", "Poodle", "Pedro Silva", "3204445566")
+        runCurrent()
+        confirmarActualizaciones.last()(true)
+
+        verify(repository, times(2)).actualizarCita(eq(actualizada), any())
+        assertEquals(EstadoEdicion.GUARDADA, viewModel.estadoEdicion.value)
+        assertEquals(actualizada, viewModel.citaSeleccionada.value)
+    }
+
+    private fun cargarCitaParaEditar(cita: Cita) {
+        doAnswer { invocation ->
+            invocation.getArgument<(Cita?) -> Unit>(1)(cita)
+            null
+        }.whenever(repository).obtenerCitaPorId(eq(cita.id), any())
+        viewModel.cargarCitaParaEditar(cita.id)
     }
 
     @Test

@@ -49,19 +49,7 @@ class CitaRepository @Inject constructor(
     }
 
     fun guardarCita(cita: Cita, onResult: (Boolean) -> Unit) {
-        siguienteTurno { turno ->
-            if (turno <= 0) {
-                onResult(false)
-                return@siguienteTurno
-            }
-            val docRef = db.collection(Constants.COLECCION_CITAS).document()
-            docRef.set(cita.copy(id = docRef.id, turno = turno))
-                .addOnSuccessListener { onResult(true) }
-                .addOnFailureListener { onResult(false) }
-        }
-    }
-
-    private fun siguienteTurno(onResult: (Int) -> Unit) {
+        val citaRef = db.collection(Constants.COLECCION_CITAS).document()
         val contadorRef = db.collection(Constants.COLECCION_CONTADORES)
             .document(Constants.DOCUMENTO_CONTADOR_TURNOS)
         db.runTransaction { transaction ->
@@ -72,12 +60,10 @@ class CitaRepository @Inject constructor(
                 contadorRef,
                 mapOf(Constants.CAMPO_ULTIMO_TURNO to nuevoTurno)
             )
-            nuevoTurno
-        }.addOnSuccessListener { nuevoTurno ->
-            onResult(nuevoTurno)
-        }.addOnFailureListener {
-            onResult(0)
-        }
+            transaction.set(citaRef, cita.copy(id = citaRef.id, turno = nuevoTurno))
+            Unit
+        }.addOnSuccessListener { onResult(true) }
+            .addOnFailureListener { onResult(false) }
     }
 
     fun actualizarCita(cita: Cita, onResult: (Boolean) -> Unit) {

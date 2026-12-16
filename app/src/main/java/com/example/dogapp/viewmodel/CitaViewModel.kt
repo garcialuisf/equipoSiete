@@ -4,14 +4,18 @@ package com.example.dogapp.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.dogapp.model.Cita
 import com.example.dogapp.repository.CitaRepository
+import com.example.dogapp.repository.RazaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CitaViewModel @Inject constructor(
     private val repository: CitaRepository,
+    private val razaRepository: RazaRepository,
 ) : ViewModel() {
 
     enum class EstadoCreacion { INICIAL, GUARDANDO, GUARDADA, ERROR }
@@ -102,12 +106,17 @@ class CitaViewModel @Inject constructor(
         if (estado != EstadoCreacion.INICIAL && estado != EstadoCreacion.ERROR) return
 
         _estadoCreacion.value = EstadoCreacion.GUARDANDO
-        repository.guardarCita(cita) { exito ->
-            if (exito) {
-                cargarCitas()
-                _estadoCreacion.value = EstadoCreacion.GUARDADA
-            } else {
-                _estadoCreacion.value = EstadoCreacion.ERROR
+        viewModelScope.launch {
+            val imagenUrl = cita.imagenUrl.ifBlank {
+                razaRepository.obtenerImagenPorRaza(cita.raza)
+            }
+            repository.guardarCita(cita.copy(imagenUrl = imagenUrl)) { exito ->
+                if (exito) {
+                    cargarCitas()
+                    _estadoCreacion.value = EstadoCreacion.GUARDADA
+                } else {
+                    _estadoCreacion.value = EstadoCreacion.ERROR
+                }
             }
         }
     }

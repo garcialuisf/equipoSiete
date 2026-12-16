@@ -73,7 +73,15 @@ class CitaRepository @Inject constructor(
         }
         db.collection(Constants.COLECCION_CITAS)
             .document(cita.id)
-            .set(cita)
+            .update(
+                mapOf(
+                    "nombreMascota" to cita.nombreMascota,
+                    "raza" to cita.raza,
+                    "propietario" to cita.propietario,
+                    "telefono" to cita.telefono,
+                    "imagenUrl" to cita.imagenUrl,
+                )
+            )
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
     }

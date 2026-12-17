@@ -9,4 +9,5 @@ data class Cita(
     val telefono: String = "",
     val sintoma: String = "",
     val imagenUrl: String = "",
+    val usuarioId: String = "",
 )

@@ -2,11 +2,13 @@ package com.example.dogapp.repository
 
 import com.example.dogapp.model.Cita
 import com.example.dogapp.utils.Constants
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import javax.inject.Inject
 
 class CitaRepository @Inject constructor(
-    private val db: FirebaseFirestore
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth
 ) {
 
     fun obtenerCitas(onResult: (List<Cita>) -> Unit) {
@@ -14,13 +16,18 @@ class CitaRepository @Inject constructor(
     }
 
     fun obtenerCitas(onResult: (List<Cita>) -> Unit, onError: () -> Unit) {
+        val uid = auth.currentUser?.uid ?: run {
+            onError()
+            return
+        }
         db.collection(Constants.COLECCION_CITAS)
+            .whereEqualTo("usuarioId", uid)
             .get()
             .addOnSuccessListener { snapshot ->
                 val citas = snapshot.documents.mapNotNull { doc ->
                     doc.toObject(Cita::class.java)?.copy(id = doc.id)
                 }.sortedBy { it.turno }
-                onResult(citas)
+                if (auth.currentUser?.uid == uid) onResult(citas) else onError()
             }
             .addOnFailureListener { onError() }
     }
@@ -34,11 +41,16 @@ class CitaRepository @Inject constructor(
             onResult(null)
             return
         }
+        val uid = auth.currentUser?.uid ?: run {
+            onError()
+            return
+        }
         db.collection(Constants.COLECCION_CITAS)
             .document(id)
             .get()
             .addOnSuccessListener { doc ->
-                val cita = if (doc.exists()) {
+                val cita = if (doc.exists() && doc.getString("usuarioId") == uid &&
+                    auth.currentUser?.uid == uid) {
                     doc.toObject(Cita::class.java)?.copy(id = doc.id)
                 } else {
                     null
@@ -49,6 +61,10 @@ class CitaRepository @Inject constructor(
     }
 
     fun guardarCita(cita: Cita, onResult: (Boolean) -> Unit) {
+        val uid = auth.currentUser?.uid ?: run {
+            onResult(false)
+            return
+        }
         val citaRef = db.collection(Constants.COLECCION_CITAS).document()
         val contadorRef = db.collection(Constants.COLECCION_CONTADORES)
             .document(Constants.DOCUMENTO_CONTADOR_TURNOS)
@@ -60,7 +76,7 @@ class CitaRepository @Inject constructor(
                 contadorRef,
                 mapOf(Constants.CAMPO_ULTIMO_TURNO to nuevoTurno)
             )
-            transaction.set(citaRef, cita.copy(id = citaRef.id, turno = nuevoTurno))
+            transaction.set(citaRef, cita.copy(id = citaRef.id, turno = nuevoTurno, usuarioId = uid))
             Unit
         }.addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
@@ -71,18 +87,28 @@ class CitaRepository @Inject constructor(
             onResult(false)
             return
         }
-        db.collection(Constants.COLECCION_CITAS)
-            .document(cita.id)
-            .update(
-                mapOf(
-                    "nombreMascota" to cita.nombreMascota,
-                    "raza" to cita.raza,
-                    "propietario" to cita.propietario,
-                    "telefono" to cita.telefono,
-                    "imagenUrl" to cita.imagenUrl,
+        val uid = auth.currentUser?.uid ?: run {
+            onResult(false)
+            return
+        }
+        val ref = db.collection(Constants.COLECCION_CITAS).document(cita.id)
+        db.runTransaction { transaction ->
+            if (transaction.get(ref).getString("usuarioId") != uid) {
+                false
+            } else {
+                transaction.update(
+                    ref,
+                    mapOf(
+                        "nombreMascota" to cita.nombreMascota,
+                        "raza" to cita.raza,
+                        "propietario" to cita.propietario,
+                        "telefono" to cita.telefono,
+                        "imagenUrl" to cita.imagenUrl,
+                    )
                 )
-            )
-            .addOnSuccessListener { onResult(true) }
+                true
+            }
+        }.addOnSuccessListener { onResult(it) }
             .addOnFailureListener { onResult(false) }
     }
 
@@ -91,10 +117,19 @@ class CitaRepository @Inject constructor(
             onResult(false)
             return
         }
-        db.collection(Constants.COLECCION_CITAS)
-            .document(id)
-            .delete()
-            .addOnSuccessListener { onResult(true) }
+        val uid = auth.currentUser?.uid ?: run {
+            onResult(false)
+            return
+        }
+        val ref = db.collection(Constants.COLECCION_CITAS).document(id)
+        db.runTransaction { transaction ->
+            if (transaction.get(ref).getString("usuarioId") != uid) {
+                false
+            } else {
+                transaction.delete(ref)
+                true
+            }
+        }.addOnSuccessListener { onResult(it) }
             .addOnFailureListener { onResult(false) }
     }
 }

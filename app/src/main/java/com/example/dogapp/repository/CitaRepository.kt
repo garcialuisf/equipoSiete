@@ -8,11 +8,6 @@ import javax.inject.Inject
 class CitaRepository @Inject constructor(
     private val db: FirebaseFirestore
 ) {
-
-    fun obtenerCitas(onResult: (List<Cita>) -> Unit) {
-        obtenerCitas(onResult) { onResult(emptyList()) }
-    }
-
     fun obtenerCitas(onResult: (List<Cita>) -> Unit, onError: () -> Unit) {
         db.collection(Constants.COLECCION_CITAS)
             .get()

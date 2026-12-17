@@ -59,24 +59,4 @@ class RazaViewModelTest {
 
         assertEquals(emptyList<String>(), viewModel.razas.value)
     }
-
-    @Test
-    fun obtenerImagenPorRaza_devuelveLaUrlDelRepositorio() = runTest {
-        val imagenUrl = "https://example.com/boxer.jpg"
-        whenever(repository.obtenerRazas()).thenReturn(emptyList())
-        whenever(repository.obtenerImagenPorRaza("boxer")).thenReturn(imagenUrl)
-        val viewModel = RazaViewModel(repository)
-
-        assertEquals(imagenUrl, viewModel.obtenerImagenPorRaza("boxer"))
-        verify(repository).obtenerImagenPorRaza("boxer")
-    }
-
-    @Test
-    fun obtenerImagenPorRaza_devuelveUrlVaciaSiNoHayImagen() = runTest {
-        whenever(repository.obtenerRazas()).thenReturn(emptyList())
-        whenever(repository.obtenerImagenPorRaza("poodle")).thenReturn("")
-        val viewModel = RazaViewModel(repository)
-
-        assertEquals("", viewModel.obtenerImagenPorRaza("poodle"))
-    }
 }

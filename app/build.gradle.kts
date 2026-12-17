@@ -80,7 +80,6 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.lottie)
-    implementation(libs.androidx.biometric)
 
     implementation(libs.kotlin.stdlib)
 

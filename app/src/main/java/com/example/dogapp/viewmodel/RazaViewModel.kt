@@ -22,7 +22,4 @@ class RazaViewModel @Inject constructor(
             _razas.value = repository.obtenerRazas()
         }
     }
-
-    suspend fun obtenerImagenPorRaza(raza: String): String =
-        repository.obtenerImagenPorRaza(raza)
 }
